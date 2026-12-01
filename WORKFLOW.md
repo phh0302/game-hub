@@ -276,7 +276,7 @@ Từ review tài liệu: game chạy trong sandbox (origin `null`) nên localSto
 - [x] Tài liệu: bảng mã lỗi chung, CORS / Unity, cập nhật game, nav Tham khảo (PR #41, #42)
 - [x] Trang status: uptime 90 ngày từ kiểm tra phía máy chủ mỗi 10 phút, cảnh báo Telegram khi đổi trạng thái (PR #46)
 - [ ] Sao lưu database mỗi đêm (workflow có sẵn) – người dùng thêm secret `BACKUP_DATABASE_URL`, `BACKUP_PASSPHRASE`
-- [ ] Flying Miso 0.1.1: dùng `saveState`, thêm bảng cho Thử thách ngày / chế độ Trẻ em – cần mã nguồn game
+- [ ] Flying Miso: bản 0.1.2 đã vá lưu tiến trình trong build; đoạn mã nguồn `flying-miso-storage.ts` đã gửi cho tác giả – chờ đưa vào source. Còn: dùng `saveState`, thêm bảng cho Thử thách ngày / chế độ Trẻ em – cần mã nguồn game
 
 ## Phase 15 – Rà soát bảo mật & observability (23/11)
 - [x] Rà soát bảo mật toàn bộ API + upload + webhook + header, báo cáo trong `docs/SECURITY.md`
@@ -294,8 +294,8 @@ Từ review tài liệu: game chạy trong sandbox (origin `null`) nên localSto
 ## Phase 17 – Chia sẻ, mời bạn, chơi nhiều người (23/11)
 Chọn: chơi theo lượt + phòng chờ chạy trên hạ tầng hiện có (Vercel không giữ WebSocket); realtime để sau (VPS / dịch vụ ngoài).
 - [x] 17a. SDK `GameHub.share()` / `GameHub.invite()` (thêm vào v3), bảng chia sẻ của hub, link mời `?ref=`, ghi nhận bạn mới, `init.invites`, thẻ Mời bạn bè trong hồ sơ
-- [ ] 17b. Phòng chờ (lobby): tạo phòng, mã phòng / link mời vào phòng, danh sách người trong phòng, chủ phòng bắt đầu
-- [ ] 17c. Chơi theo lượt / thách đấu: trạng thái ván lưu trên máy chủ, `GameHub.multiplayer` gửi nước đi + nhận lượt (polling), hết giờ lượt
+- [x] 17b. Phòng chờ (lobby) (PR #68): tạo phòng, mã phòng / link mời vào phòng, danh sách người trong phòng, chủ phòng bắt đầu
+- [x] 17c. Chơi theo lượt / thách đấu (PR #68; Sandbox giả lập PR #73): trạng thái ván lưu trên máy chủ, `GameHub.multiplayer` gửi nước đi + nhận lượt (polling), hết giờ lượt
 - [ ] 17d. Thách đấu điểm bất đồng bộ: gửi thử thách cho bạn, cùng seed, so điểm
 
 ## Phase 18 – Stress test (25/11)
@@ -337,3 +337,5 @@ Chọn: chơi theo lượt + phòng chờ chạy trên hạ tầng hiện có (V
 | 14 | SDK v3 & công cụ cho developer | 1 ngày | Xong, đã kiểm tra trên production (18/11); chờ secret sao lưu |
 
 - [x] (01/12) Điều khoản Platform API bản beta: `/terms/platform` (vi/en, phiên bản `PLATFORM_TERMS_VERSION`), chủ studio tích "Tôi đồng ý" trước khi tạo key (API trả 403 `PLATFORM_TERMS_NOT_ACCEPTED`), ghi người đồng ý + thời điểm + sự kiện `studio.platform_terms`. Khi luật sư chốt bản chính thức: sửa `src/content/platform-terms.ts` + đổi phiên bản.
+- [ ] (01/12) Nâng cấp lớn do Dependabot mở – chưa merge: Next 16 (#77, CI xanh nhưng cần thử tay), Prisma 7 (#75 + #78, CI đỏ – phải nâng cùng lúc + đổi cấu hình), TypeScript 7 (#76, CI đỏ)
+- [ ] Người dùng: bật "Automatically delete head branches" trong Settings của repo (~80 nhánh cũ; proxy của Claude không xóa được nhánh)
