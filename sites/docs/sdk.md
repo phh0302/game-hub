@@ -35,6 +35,7 @@ Thay đổi phá vỡ tương thích chỉ ra ở **bản chính mới** (`/sdk/
 | `GameHub.showInterstitialAd()` | Giữa các màn | `Promise<{ shown }>` |
 | `GameHub.share({ text?, score? })` | Người chơi bấm "Khoe điểm" / "Chia sẻ" | `Promise<{ shared, method, reason? }>` – xem [Chia sẻ & mời bạn](#chia-se) |
 | `GameHub.invite({ text? })` | Người chơi bấm "Mời bạn" | `Promise<{ shared, method, reason? }>` |
+| `GameHub.challenge({ seed?, text? })` | Sau `gameOver()` đã lưu điểm, người chơi bấm "Thách đấu" | `Promise<{ shared, method, code?, reason? }>` – xem [Thách đấu điểm](#thach-dau) |
 | `GameHub.on(event, callback)` | Lắng nghe hub | Xem [Sự kiện](#su-kien) |
 
 ### Điểm gửi lên `gameOver(score)` {#diem-gui-len}
@@ -173,6 +174,32 @@ GameHub.on("init", (hub) => { shareBtn.hidden = !hub.social.share; inviteBtn.hid
 - Gọi từ **thao tác của người chơi** (bấm nút) – trình duyệt chặn chia sẻ / copy tự động. Chữ `text` tối đa 200 ký tự.
 
 Giao thức: game gửi `SHARE { requestId, text?, score? }` / `INVITE { requestId, text? }`, hub trả `SHARE_RESULT { requestId, shared, method }` khi đóng bảng.
+
+## Thách đấu điểm {#thach-dau}
+
+Người chơi gửi link thách đấu cho bạn bè: bạn bè chơi **đúng màn đó** (cùng `seed`) và phải vượt điểm. Điểm cần vượt lấy từ **điểm đã lưu trên máy chủ** của ván vừa chơi – game không tự đặt được.
+
+```js
+// Ván dùng seed để sinh màn chơi (vd seed ngẫu nhiên, hoặc seed của thách đấu nếu mở từ link)
+const hub = await GameHub.init();
+const seed = hub.challenge?.seed ?? String(Math.floor(Math.random() * 1e9));
+startLevel(seed);
+if (hub.challenge) showBanner(`${hub.challenge.by} thách bạn vượt ${hub.challenge.target}`);
+
+// Hết ván
+const result = await GameHub.gameOver(score);
+if (result.challenge) showText(result.challenge.beaten ? "Bạn đã vượt!" : `Chưa vượt ${result.challenge.target}`);
+
+// Nút "Thách đấu bạn bè" (sau khi điểm đã lưu)
+challengeButton.onclick = () => GameHub.challenge({ seed });
+```
+
+- `init.challenges` = `true` khi hub có tính năng này; `init.challenge` = `{ code, by, target, order, format, seed, expiresAt, expired }` khi trang mở từ link `?challenge=MÃ` (người tạo tự mở lại link của mình thì là `null`).
+- `challenge()` gọi **sau** `gameOver()` đã lưu điểm (trong vòng 1 giờ), từ thao tác của người chơi. Lỗi trả `reason`: `LOGIN_REQUIRED` (chưa kết nối ví), `NO_RECENT_SCORE` (chưa có điểm vừa lưu), `UNSUPPORTED` (ngoài hub / hub cũ), `TIMEOUT`.
+- `seed`: chuỗi hoặc số ≤ 64 ký tự do game tự định nghĩa. Không có seed vẫn thách đấu được, nhưng bạn bè sẽ chơi màn khác.
+- Ván chơi từ link thách đấu: kết quả `gameOver()` có thêm `challenge: { code, by, target, beaten, best }` (`best` = tốt nhất của người đó trong thách đấu). Chỉ tính bảng xếp hạng chính (`"default"`), theo chiều của bảng (bảng thời gian: thấp hơn là thắng).
+- Thách đấu mở **7 ngày**; hết hạn thì link vẫn mở game nhưng không tính nữa. Hub có sẵn nút **Thách đấu** cạnh nút chia sẻ (không kèm seed) cho mọi game.
+- Thử trên máy: trong [Sandbox](#sandbox) bật **Mở qua link thách đấu** (đặt seed, điểm cần vượt); `challenge()` mở bảng chia sẻ giả lập.
 
 ## Phòng chơi theo lượt {#phong}
 

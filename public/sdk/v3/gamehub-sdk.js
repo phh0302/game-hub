@@ -6,6 +6,7 @@
  *      await GameHub.saveState({ level: 3 });  const save = await GameHub.loadState();
  *      await GameHub.share({ score: 1234 });  await GameHub.invite();   // chia sẻ / mời bạn (23/11)
  *      const room = await GameHub.rooms.create({ maxPlayers: 2 });       // phòng chơi theo lượt (26/11)
+ *      await GameHub.challenge({ seed });  // thách đấu điểm: bạn bè chơi cùng seed, so điểm (01/12)
  * 2. Chế độ độc lập (game chạy trên domain riêng – Platform API): truyền projectKey.
  *      await GameHub.init({ projectKey: "pk_live_…" });
  *      await GameHub.login();                 // ví MetaMask; GameHub.login({ guest: true }) = chơi khách
@@ -75,6 +76,9 @@
         if (payload.invites === undefined) payload.invites = null;
         if (!payload.rooms) payload.rooms = false; // hub có phòng chơi theo lượt
         if (payload.roomCode === undefined) payload.roomCode = null; // mở trang qua link mời vào phòng
+        // Mở trang qua link thách đấu: { code, by, target, format, seed, expiresAt } – game nên chơi đúng seed này
+        if (payload.challenge === undefined) payload.challenge = null;
+        if (payload.challenges === undefined) payload.challenges = false; // hub có GameHub.challenge()
         initData = payload;
         emit("init", payload);
         break;
@@ -199,6 +203,10 @@
       ads: NO_ADS,
       social: localSocial(),
       invites: null,
+      rooms: false,
+      roomCode: null,
+      challenges: false,
+      challenge: null,
     };
   }
 
@@ -813,6 +821,26 @@
     /** Mời bạn bè: link riêng của người chơi; bạn bè tạo tài khoản qua link được tính vào init.invites.count */
     invite: function (options) {
       return social("invite", options);
+    },
+
+    /**
+     * Thách đấu điểm (01/12): gọi SAU gameOver() đã lưu điểm. options: { seed?, text? }
+     * Hub tạo link thách đấu bằng điểm vừa lưu trên máy chủ (game không tự đặt điểm được) rồi mở bảng chia sẻ.
+     * Bạn bè mở link → init.challenge = { code, by, target, seed, … }: game chơi đúng seed; gameOver() trả thêm
+     * result.challenge = { beaten, target, best }. → Promise<{ shared, method, code?, reason? }>
+     * reason: UNSUPPORTED (ngoài hub), LOGIN_REQUIRED, NO_RECENT_SCORE, TIMEOUT…
+     */
+    challenge: function (options) {
+      var o = options || {};
+      if (!embedded || project || !initData || !initData.challenges) {
+        return Promise.resolve({ shared: false, method: null, reason: "UNSUPPORTED" });
+      }
+      var payload = {};
+      if (typeof o.text === "string" && o.text.trim()) payload.text = o.text.trim().slice(0, 200);
+      if (typeof o.seed === "string" || (typeof o.seed === "number" && isFinite(o.seed))) payload.seed = String(o.seed).slice(0, 64);
+      return requestHub("CHALLENGE", payload, SHARE_TIMEOUT_MS, { shared: false, method: null, reason: "TIMEOUT" }).then(function (r) {
+        return { shared: Boolean(r.shared), method: r.method || null, code: r.code || undefined, reason: r.reason };
+      });
     },
 
     /**

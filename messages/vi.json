@@ -83,7 +83,9 @@
       "SESSION_NOT_FOUND": "Không tìm thấy lượt chơi, hãy bắt đầu ván mới.",
       "SESSION_NOT_STARTED": "Điểm không được ghi nhận: không bắt đầu được lượt chơi trên máy chủ (thử tải lại trang).",
       "UNAUTHORIZED": "Phiên đăng nhập đã hết, hãy kết nối ví lại.",
-      "UNKNOWN": "Không lưu được điểm, hãy thử lại."
+      "UNKNOWN": "Không lưu được điểm, hãy thử lại.",
+      "NO_RECENT_SCORE": "Chơi xong một ván (đã lưu điểm) rồi mới thách đấu được",
+      "CHALLENGE_NOT_FOUND": "Không tìm thấy thách đấu"
     },
     "notSavedLateLogin": "Bạn đạt {score} điểm, nhưng ván này bắt đầu trước khi kết nối ví nên không được lưu. Ván sau sẽ được tính!",
     "dismiss": "Đóng",
@@ -91,7 +93,17 @@
     "savedTime": "Đã lưu thời gian {score}. Kỷ lục của bạn: {best} · hạng #{rank}",
     "newBestTime": "Kỷ lục mới: {score}! Bạn đang hạng #{rank}",
     "notSavedLateLoginTime": "Bạn hoàn thành trong {score}, nhưng ván này bắt đầu trước khi kết nối ví nên không được lưu. Ván sau sẽ được tính!",
-    "tournamentRank": "Giải đang diễn ra: hạng #{rank}"
+    "tournamentRank": "Giải đang diễn ra: hạng #{rank}",
+    "challengeButton": "Thách đấu",
+    "challengeLogin": "Kết nối ví để thách đấu và lưu kết quả",
+    "challengeBeaten": "Bạn đã vượt thách đấu của {by}!",
+    "challengeNotYet": "Chưa vượt {by} ({target}) – thử lại nhé",
+    "challengeMine": "Đây là thách đấu của bạn ({target}) – gửi link cho bạn bè để họ vượt",
+    "challengeExpired": "Thách đấu của {by} đã hết hạn – vẫn chơi được bình thường",
+    "challengeBanner": "{by} thách bạn vượt {target} điểm",
+    "challengeBannerTime": "{by} thách bạn hoàn thành nhanh hơn {target}",
+    "challengeYouBeat": "bạn đã vượt ({best})",
+    "challengeYourBest": "tốt nhất của bạn: {best}"
   },
   "leaderboard": {
     "title": "Bảng xếp hạng",
@@ -724,7 +736,9 @@
     "invitedCount": "đã mời {count}",
     "inviteText": "Vào chơi {game} với mình trên Game Hub nhé!",
     "inviteHint": "Bạn bè kết nối ví lần đầu qua link này sẽ được tính là bạn đã mời.",
-    "roomInviteText": "Vào phòng {code} chơi {game} với mình trên Game Hub!"
+    "roomInviteText": "Vào phòng {code} chơi {game} với mình trên Game Hub!",
+    "challengeText": "Mình đạt {score} điểm ở {game} – vượt được không? Chơi đúng màn của mình trên Game Hub!",
+    "challengeTextTime": "Mình hoàn thành {game} trong {score} – bạn nhanh hơn không? Chơi đúng màn của mình trên Game Hub!"
   },
   "adminStats": {
     "title": "Thống kê",
@@ -1035,7 +1049,10 @@
       "share": "Chia sẻ / mời bạn",
       "locale": "Ngôn ngữ",
       "invites": "Số bạn đã mời",
-      "rooms": "Phòng chơi"
+      "rooms": "Phòng chơi",
+      "challenge": "Mở qua link thách đấu (seed, điểm cần vượt)",
+      "challengeSeed": "Seed thách đấu",
+      "challengeTarget": "Điểm cần vượt"
     },
     "checklist": "Game đã gọi",
     "log": "Nhật ký SDK",
@@ -1057,7 +1074,9 @@
       "state": "Lưu tiến trình thất bại",
       "trackDropped": "{dropped} sự kiện bị bỏ (tên sai, quá 50 sự kiện/lần…)",
       "url": "Địa chỉ không hợp lệ – cần http:// hoặc https://",
-      "roomChanged": "Phòng vừa đổi (ROOM_CHANGED) – game nên chờ sự kiện room mới rồi thử lại"
+      "roomChanged": "Phòng vừa đổi (ROOM_CHANGED) – game nên chờ sự kiện room mới rồi thử lại",
+      "challengeNoScore": "challenge() trước khi có điểm đã lưu – gọi sau gameOver()",
+      "challengeNoSeed": "challenge() không kèm seed – bạn bè sẽ chơi màn khác"
     },
     "rooms": {
       "title": "Phòng chơi giả lập",
@@ -1085,7 +1104,8 @@
       "badWinner": "Ghế thắng phải là số",
       "notBotTurn": "Không phải lượt của người chơi ảo",
       "reloadedInvite": "Tải lại game với init.roomCode = {code}"
-    }
+    },
+    "challengeText": "Sandbox: thách đấu {score} điểm"
   },
   "devTokens": {
     "title": "Token cho CLI / CI",

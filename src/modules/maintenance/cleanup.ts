@@ -22,7 +22,7 @@ export async function runRetentionCleanup(now = new Date()) {
   });
   const guestIds = guests.map((g) => g.id);
 
-  const [monthlyOfGuests, guestsDeleted, events, reports, monthlyPlayers, webhookDeliveries, roomsExpired, rooms] = await prisma.$transaction([
+  const [monthlyOfGuests, guestsDeleted, events, reports, monthlyPlayers, webhookDeliveries, roomsExpired, rooms, challenges] = await prisma.$transaction([
     prisma.studioMonthlyPlayer.deleteMany({ where: { userId: { in: guestIds } } }),
     prisma.user.deleteMany({ where: { id: { in: guestIds }, isGuest: true } }),
     prisma.event.deleteMany({ where: { createdAt: { lt: cut.events } } }),
@@ -36,6 +36,7 @@ export async function runRetentionCleanup(now = new Date()) {
     }),
     // Phòng đã kết thúc lâu → xóa (nước đi + người chơi xóa theo)
     prisma.room.deleteMany({ where: { status: "FINISHED", updatedAt: { lt: cut.rooms } } }),
+    prisma.challenge.deleteMany({ where: { expiresAt: { lt: cut.challenges } } }),
   ]);
 
   const result = {
@@ -46,6 +47,7 @@ export async function runRetentionCleanup(now = new Date()) {
     webhookDeliveries: webhookDeliveries.count,
     roomsExpired: roomsExpired.count,
     rooms: rooms.count,
+    challenges: challenges.count,
   };
   if (Object.values(result).some((n) => n > 0)) {
     await logEvent({ type: "maintenance.cleanup", data: result });

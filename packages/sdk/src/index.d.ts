@@ -24,6 +24,30 @@ export interface InitData {
   rooms: boolean;
   /** Mã phòng trong link mời (?room=) – gọi GameHub.rooms.join(roomCode) */
   roomCode: string | null;
+  /** Hub hỗ trợ GameHub.challenge() */
+  challenges?: boolean;
+  /** Mở qua link thách đấu (?challenge=) – chơi đúng seed, vượt target */
+  challenge?: ChallengeInfo | null;
+}
+
+export interface ChallengeInfo {
+  code: string;
+  /** Tên người thách đấu */
+  by: string;
+  /** Điểm cần vượt */
+  target: number;
+  /** "DESC" = cao hơn thắng, "ASC" = thấp hơn thắng (thời gian) */
+  order: "ASC" | "DESC";
+  format: string;
+  /** Seed của ván người thách đấu đã chơi (null = game không gửi seed) */
+  seed: string | null;
+  expiresAt: string;
+  expired: boolean;
+}
+
+export interface ChallengeResult extends ShareResult {
+  /** Mã thách đấu vừa tạo */
+  code?: string;
 }
 
 export type RoomStatus = "WAITING" | "PLAYING" | "FINISHED";
@@ -85,6 +109,8 @@ export interface ScoreResult {
   best?: number;
   rank?: number | null;
   isPersonalBest?: boolean;
+  /** Ván chơi từ link thách đấu: đã vượt chưa, điểm tốt nhất của bạn trong thách đấu này */
+  challenge?: { code: string; by: string; target: number; beaten: boolean; best: number } | null;
   [key: string]: unknown;
 }
 
@@ -155,6 +181,8 @@ export interface GameHubSDK {
   share(options?: ShareOptions): Promise<ShareResult>;
   /** Mời bạn bè bằng link riêng của người chơi */
   invite(options?: { text?: string }): Promise<ShareResult>;
+  /** Thách đấu điểm: gọi sau gameOver() đã lưu điểm; bạn bè chơi cùng seed và so điểm (chỉ trong hub) */
+  challenge(options?: { seed?: string | number; text?: string }): Promise<ChallengeResult>;
   on<K extends keyof GameHubEvents>(event: K, cb: (data: GameHubEvents[K]) => void): void;
   getInitData(): InitData | null;
   /** Phòng chơi nhiều người theo lượt (chỉ trong hub) */

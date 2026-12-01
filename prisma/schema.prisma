@@ -62,6 +62,8 @@ model User {
   gameSaves     GameSave[]
   roomsHosted   Room[]       @relation("roomHost")
   roomSeats     RoomPlayer[]
+  challenges       Challenge[]
+  challengeEntries ChallengeEntry[]
   invitesSent   Referral[] @relation("inviter")
   invitedBy     Referral?  @relation("invitee")
 }
@@ -233,6 +235,7 @@ model Game {
   leaderboards   Leaderboard[]
   sessions       GameSession[]
   rooms          Room[]
+  challenges     Challenge[]
   scores         Score[]
   events         Event[]
   reports        GameReport[]
@@ -740,4 +743,48 @@ model RoomMove {
   room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
 
   @@unique([roomId, seq])
+}
+
+// ───────────────────────────── Thách đấu điểm (bất đồng bộ) ─────────────────────────────
+// Người chơi gửi link thách đấu kèm điểm đã lưu + seed của ván → bạn bè chơi cùng seed và so điểm.
+
+model Challenge {
+  id        String   @id @default(cuid())
+  /// Mã 8 ký tự trong link (?challenge=)
+  code      String   @unique
+  gameId    String
+  creatorId String
+  /// Điểm cần vượt – lấy từ điểm người tạo đã lưu trên máy chủ (không tin số game tự gửi)
+  scoreId   String?
+  target    BigInt
+  /// "DESC" = cao hơn thắng, "ASC" = thấp hơn thắng (thời gian) – theo bảng xếp hạng lúc tạo
+  order     String   @default("DESC")
+  /// Seed của ván để bạn bè chơi đúng màn đó (game tự định nghĩa, ≤ 64 ký tự)
+  seed      String?
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  game    Game             @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  creator User             @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  entries ChallengeEntry[]
+
+  @@index([gameId, createdAt])
+  @@index([creatorId, createdAt])
+  @@index([expiresAt])
+}
+
+/// Điểm tốt nhất của từng người nhận thách đấu
+model ChallengeEntry {
+  challengeId String
+  userId      String
+  best        BigInt
+  attempts    Int      @default(1)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  challenge Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([challengeId, userId])
+  @@index([userId])
 }

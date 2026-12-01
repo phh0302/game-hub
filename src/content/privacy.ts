@@ -13,7 +13,7 @@ export const PRIVACY: Record<"vi" | "en", Policy> = {
         heading: "1. Dữ liệu chúng tôi lưu",
         items: [
           "Địa chỉ ví khi bạn đăng nhập bằng ví (chúng tôi không bao giờ giữ khóa riêng hay cụm từ khôi phục).",
-          "Tên hiển thị, ảnh đại diện bạn tự đặt; điểm số, lượt chơi, tiến trình game đã lưu, phòng chơi bạn tham gia.",
+          "Tên hiển thị, ảnh đại diện bạn tự đặt; điểm số, lượt chơi, tiến trình game đã lưu, phòng chơi bạn tham gia, thách đấu điểm bạn tạo hoặc nhận (tên hiển thị và điểm hiện cho người có link thách đấu).",
           "Người đã mời bạn (khi bạn mở link mời) và số bạn bè bạn đã mời.",
           "Nội dung góp ý / liên hệ bạn gửi kèm email bạn cung cấp.",
           "Địa chỉ IP và thông tin trình duyệt trong nhật ký máy chủ – dùng để chống gian lận, chặn tấn công, giữ trong thời gian ngắn.",
@@ -63,7 +63,7 @@ export const PRIVACY: Record<"vi" | "en", Policy> = {
         heading: "1. Data we store",
         items: [
           "Your wallet address when you sign in with a wallet (we never hold private keys or recovery phrases).",
-          "The display name and avatar you set; scores, plays, saved game progress and rooms you join.",
+          "The display name and avatar you set; scores, plays, saved game progress, rooms you join, and score challenges you create or take (your display name and score are shown to anyone with the challenge link).",
           "Who invited you (when you open an invite link) and how many friends you invited.",
           "Feedback / contact messages you send, with the email you provide.",
           "IP address and browser details in server logs – used against cheating and abuse, kept for a short time.",

@@ -35,6 +35,7 @@ Breaking changes only ship in a **new major** (`/sdk/v4/`), with a migration gui
 | `GameHub.showInterstitialAd()` | Between levels | `Promise<{ shown }>` |
 | `GameHub.share({ text?, score? })` | The player taps "Share score" / "Share" | `Promise<{ shared, method, reason? }>` – see [Share & invite](#share) |
 | `GameHub.invite({ text? })` | The player taps "Invite" | `Promise<{ shared, method, reason? }>` |
+| `GameHub.challenge({ seed?, text? })` | After a saved `gameOver()`, when the player taps "Challenge" | `Promise<{ shared, method, code?, reason? }>` – see [Score challenges](#challenge) |
 | `GameHub.on(event, callback)` | Listen to the hub | See [Events](#su-kien) |
 
 ### The score sent by `gameOver(score)` {#diem-gui-len}
@@ -170,6 +171,32 @@ GameHub.on("init", (hub) => { shareBtn.hidden = !hub.social.share; inviteBtn.hid
 - Call it from a **player action** (button tap) – browsers block automatic sharing/copying. `text` is limited to 200 characters.
 
 Protocol: the game sends `SHARE { requestId, text?, score? }` / `INVITE { requestId, text? }`, the hub replies `SHARE_RESULT { requestId, shared, method }` when the sheet closes.
+
+## Score challenges {#challenge}
+
+A player sends a challenge link to friends: they play **the same level** (same `seed`) and must beat the score. The score to beat comes from the **score saved on the server** for the run just played – the game can't set it.
+
+```js
+// The run uses a seed to generate the level (random, or the challenge's seed when opened from a link)
+const hub = await GameHub.init();
+const seed = hub.challenge?.seed ?? String(Math.floor(Math.random() * 1e9));
+startLevel(seed);
+if (hub.challenge) showBanner(`${hub.challenge.by} challenges you to beat ${hub.challenge.target}`);
+
+// Game over
+const result = await GameHub.gameOver(score);
+if (result.challenge) showText(result.challenge.beaten ? "You beat it!" : `Not past ${result.challenge.target} yet`);
+
+// "Challenge friends" button (once the score is saved)
+challengeButton.onclick = () => GameHub.challenge({ seed });
+```
+
+- `init.challenges` is `true` when the hub supports this; `init.challenge` is `{ code, by, target, order, format, seed, expiresAt, expired }` when the page was opened from a `?challenge=CODE` link (`null` when the creator opens their own link).
+- Call `challenge()` **after** a `gameOver()` whose score was saved (within 1 hour), from a player action. Failures return `reason`: `LOGIN_REQUIRED` (no wallet), `NO_RECENT_SCORE` (no recently saved score), `UNSUPPORTED` (outside the hub / old hub), `TIMEOUT`.
+- `seed`: a string or number up to 64 characters, defined by your game. Challenges work without a seed, but friends will get a different level.
+- Runs started from a challenge link: the `gameOver()` result also has `challenge: { code, by, target, beaten, best }` (`best` = that player's best in this challenge). Only the main leaderboard (`"default"`) counts, in the board's direction (time boards: lower wins).
+- Challenges stay open for **7 days**; after that the link still opens the game but no longer counts. The hub also shows a **Challenge** button next to Share (without a seed) for every game.
+- Test locally: in the [Sandbox](#sandbox) turn on **Open via challenge link** (set the seed and score to beat); `challenge()` opens a simulated share sheet.
 
 ## Turn-based rooms {#rooms}
 

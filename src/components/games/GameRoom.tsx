@@ -23,12 +23,28 @@ type SubmitResult = {
   isNewBest: boolean;
   best: number;
   rank: number | null;
-  score: { value: number };
+  score: { id: string; value: number };
   format?: ScoreFormat;
   /** Giải đấu đang diễn ra cũng nhận điểm này */
   tournaments?: { key: string; rank: number | null }[];
+  /** Ván mở từ link thách đấu */
+  challenge?: ChallengeOutcome | null;
 };
 type Toast = { kind: "success" | "info" | "error"; text: string };
+/** Thách đấu điểm (?challenge=) – dữ liệu từ GET /challenges/:code */
+type ChallengeInfo = {
+  code: string;
+  by: string;
+  isMine: boolean;
+  target: number;
+  order: "ASC" | "DESC";
+  format: ScoreFormat;
+  seed: string | null;
+  expiresAt: string;
+  expired: boolean;
+  me: { best: number; attempts: number; beaten: boolean } | null;
+};
+type ChallengeOutcome = { code: string; by: string; target: number; beaten: boolean; best: number; bestBeaten: boolean };
 type InviteInfo = { code: string; invited: number; invitedViaGame: number; invitedBy: string | null };
 /** Chữ do game gửi (share/invite) – cắt ngắn, bỏ ký tự điều khiển */
 function cleanText(value: unknown, max = 200): string | null {
@@ -104,6 +120,17 @@ function GamePlayer({
     return c && /^[A-Z2-9]{6}$/.test(c) ? c : null;
   });
   const [shareReq, setShareReq] = useState<ShareRequest | null>(null);
+  /** Thách đấu điểm: mã trong link (?challenge=), thông tin từ máy chủ, điểm vừa lưu để tạo thách đấu mới */
+  const [challengeCode] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    const c = new URLSearchParams(window.location.search).get("challenge")?.toUpperCase() ?? null;
+    return c && /^[A-Z2-9]{8}$/.test(c) ? c : null;
+  });
+  const [challenge, setChallenge] = useState<ChallengeInfo | null>(null);
+  const lastScoreIdRef = useRef<string | null>(null);
+  const [canChallenge, setCanChallenge] = useState(false);
+  /** Mã thách đấu vừa tạo theo requestId của game → trả kèm SHARE_RESULT */
+  const challengeReplies = useRef<Record<string, string>>({});
   /** Bảng tính theo thời gian dùng câu "hoàn thành trong 0:42,7" thay vì "đạt X điểm" */
   const msg = useCallback((key: string, format: ScoreFormat = scoreFormat) => (format === "duration_ms" ? `${key}Time` : key), [scoreFormat]);
 
@@ -137,10 +164,38 @@ function GamePlayer({
       // Phòng chơi theo lượt: GameHub.rooms.*; roomCode = mã phòng trong link mời (?room=)
       rooms: true,
       roomCode: roomCodeFromUrl,
+      // Thách đấu điểm: GameHub.challenge(); challenge = thách đấu trong link (?challenge=) – game chơi đúng seed
+      challenges: true,
+      challenge:
+        challenge && !challenge.isMine
+          ? {
+              code: challenge.code,
+              by: challenge.by,
+              target: challenge.target,
+              order: challenge.order,
+              format: challenge.format,
+              seed: challenge.seed,
+              expiresAt: challenge.expiresAt,
+              expired: challenge.expired,
+            }
+          : null,
       // Bạn bè đã mời (game có thể tặng thưởng); invitedBy = ai đã mời người chơi này
       invites: invite ? { count: invite.invited, viaGame: invite.invitedViaGame, invitedBy: invite.invitedBy } : null,
     });
-  }, [post, locale, user, canSubmitScore, invite, roomCodeFromUrl]);
+  }, [post, locale, user, canSubmitScore, invite, roomCodeFromUrl, challenge]);
+
+  // Link thách đấu → tải thông tin (lại khi đăng nhập để biết điểm của mình)
+  const loadChallenge = useCallback(async () => {
+    if (!challengeCode) return;
+    try {
+      setChallenge(await apiFetch<ChallengeInfo>(`/challenges/${challengeCode}`));
+    } catch {
+      setChallenge(null);
+    }
+  }, [challengeCode]);
+  useEffect(() => {
+    void loadChallenge();
+  }, [loadChallenge, user?.id]);
 
   // Mã mời + số bạn đã mời (chỉ tài khoản có ví)
   useEffect(() => {
@@ -159,16 +214,27 @@ function GamePlayer({
 
   const tShare = useTranslations("share");
   const openShare = useCallback(
-    (kind: "share" | "invite", options: { text?: string | null; score?: number | null; requestId?: string; room?: string | null } = {}) => {
+    (
+      kind: "share" | "invite",
+      options: { text?: string | null; score?: number | null; requestId?: string; room?: string | null; challenge?: string | null } = {},
+    ) => {
       const score = kind === "share" && options.score !== undefined && options.score !== null ? options.score : null;
-      const url = inviteUrl(window.location.origin, { slug, code: invite?.code, score, room: options.room });
+      const url = inviteUrl(window.location.origin, {
+        slug,
+        code: invite?.code,
+        score: options.challenge ? null : score,
+        room: options.room,
+        challenge: options.challenge,
+      });
       const text =
         options.text ??
         (kind === "invite"
           ? options.room
             ? tShare("roomInviteText", { game: gameName, code: options.room })
             : tShare("inviteText", { game: gameName })
-          : score !== null
+          : options.challenge && score !== null
+            ? tShare(scoreFormat === "duration_ms" ? "challengeTextTime" : "challengeText", { score: fmt(score), game: gameName })
+            : score !== null
             ? tShare(scoreFormat === "duration_ms" ? "scoreTextTime" : "scoreText", { score: fmt(score), game: gameName })
             : tShare("gameText", { game: gameName }));
       setShareReq({ kind, title: gameName, text, url, requestId: options.requestId });
@@ -178,7 +244,11 @@ function GamePlayer({
 
   const closeShare = useCallback(
     (outcome: ShareOutcome) => {
-      if (shareReq?.requestId) post("SHARE_RESULT", { requestId: shareReq.requestId, ...outcome });
+      if (shareReq?.requestId) {
+        const code = challengeReplies.current[shareReq.requestId];
+        delete challengeReplies.current[shareReq.requestId];
+        post("SHARE_RESULT", { requestId: shareReq.requestId, ...outcome, ...(code ? { code } : {}) });
+      }
       setShareReq(null);
       iframeRef.current?.focus();
     },
@@ -209,13 +279,17 @@ function GamePlayer({
       void apiFetch(`/games/${slug}/plays`, { method: "POST" }).catch(() => undefined);
       return;
     }
-    sessionRef.current = apiFetch<{ sessionId: string }>(`/games/${slug}/sessions`, { method: "POST" })
+    const viaChallenge = challenge && !challenge.isMine && !challenge.expired ? challenge.code : undefined;
+    sessionRef.current = apiFetch<{ sessionId: string }>(`/games/${slug}/sessions`, {
+      method: "POST",
+      ...(viaChallenge ? { json: { challenge: viaChallenge } } : {}),
+    })
       .then((r) => r.sessionId)
       .catch((err) => {
         setToast({ kind: "error", text: errorText(errorCode(err)) });
         return null;
       });
-  }, [canSubmitScore, slug, errorText]);
+  }, [canSubmitScore, slug, errorText, challenge]);
 
   const finishSession = useCallback(
     async (payload: { score?: unknown; leaderboard?: unknown }) => {
@@ -253,19 +327,34 @@ function GamePlayer({
           ? t(msg("newBest", res.format), { score: fmt(res.score.value, res.format), rank })
           : t(msg("saved", res.format), { score: fmt(res.score.value, res.format), best: fmt(res.best, res.format), rank });
         const event = res.tournaments?.find((x) => x.rank !== null);
+        const ch = res.challenge;
+        const chText = ch
+          ? ch.beaten
+            ? t("challengeBeaten", { by: ch.by })
+            : t("challengeNotYet", { by: ch.by, target: fmt(ch.target, res.format) })
+          : null;
+        lastScoreIdRef.current = res.score.id;
+        setCanChallenge(true);
         report({
           saved: true,
           kind: "success",
-          text: event ? `${main} · ${t("tournamentRank", { rank: event.rank! })}` : main,
-          data: { score: res.score.value, best: res.best, rank: res.rank, isNewBest: res.isNewBest },
+          text: [main, event ? t("tournamentRank", { rank: event.rank! }) : null, chText].filter(Boolean).join(" · "),
+          data: {
+            score: res.score.value,
+            best: res.best,
+            rank: res.rank,
+            isNewBest: res.isNewBest,
+            challenge: ch ? { code: ch.code, by: ch.by, target: ch.target, beaten: ch.beaten, best: ch.best } : null,
+          },
         });
+        if (ch) void loadChallenge();
         onScoreSaved();
       } catch (err) {
         const code = errorCode(err);
         report({ saved: false, kind: "error", code, text: errorText(code) });
       }
     },
-    [canSubmitScore, slug, t, fmt, msg, scoreFormat, onScoreSaved, errorText, report],
+    [canSubmitScore, slug, t, fmt, msg, scoreFormat, onScoreSaved, errorText, report, loadChallenge],
   );
 
   // Luôn dùng handler mới nhất mà không phải gỡ/gắn lại listener
@@ -397,13 +486,41 @@ function GamePlayer({
     [post, slug],
   );
 
+  /**
+   * Thách đấu điểm: GameHub.challenge({ seed?, text? }) hoặc nút "Thách đấu" của hub.
+   * Máy chủ tạo thách đấu từ điểm vừa lưu (game không tự đặt điểm) → bảng chia sẻ với link ?challenge=MÃ.
+   */
+  const createChallenge = useCallback(
+    async (payload: { seed?: unknown; text?: unknown; requestId?: string }) => {
+      const reply = (r: Record<string, unknown>) => payload.requestId && post("SHARE_RESULT", { requestId: payload.requestId, shared: false, method: null, ...r });
+      if (!canSubmitScore) {
+        setToast({ kind: "info", text: t("challengeLogin") });
+        return reply({ reason: "LOGIN_REQUIRED" });
+      }
+      try {
+        const seed = typeof payload.seed === "string" || typeof payload.seed === "number" ? payload.seed : undefined;
+        const c = await apiFetch<{ code: string; target: number }>(`/games/${slug}/challenges`, {
+          method: "POST",
+          json: { ...(lastScoreIdRef.current ? { scoreId: lastScoreIdRef.current } : {}), ...(seed !== undefined ? { seed } : {}) },
+        });
+        if (payload.requestId) challengeReplies.current[payload.requestId] = c.code;
+        openShare("share", { score: c.target, challenge: c.code, text: cleanText(payload.text), requestId: payload.requestId });
+      } catch (err) {
+        const code = errorCode(err);
+        setToast({ kind: "error", text: errorText(code) });
+        reply({ reason: code });
+      }
+    },
+    [canSubmitScore, slug, post, openShare, t, errorText],
+  );
+
   // Nạp thư viện quảng cáo sớm để quảng cáo đầu tiên không phải chờ
   useEffect(() => {
     loadAds();
   }, []);
 
-  const handlers = useRef({ sendInit, startSession, finishSession, post, handleState, slug, openShare, roomAction, requestAd });
-  handlers.current = { sendInit, startSession, finishSession, post, handleState, slug, openShare, roomAction, requestAd };
+  const handlers = useRef({ sendInit, startSession, finishSession, post, handleState, slug, openShare, roomAction, requestAd, createChallenge });
+  handlers.current = { sendInit, startSession, finishSession, post, handleState, slug, openShare, roomAction, requestAd, createChallenge };
 
   useEffect(() => {
     function onMessage(event: MessageEvent) {
@@ -458,6 +575,13 @@ function GamePlayer({
         case "AD_REQUEST":
           void h.requestAd(payload);
           break;
+        case "CHALLENGE":
+          void h.createChallenge({
+            seed: payload.seed,
+            text: payload.text,
+            requestId: typeof payload.requestId === "string" ? payload.requestId.slice(0, 40) : undefined,
+          });
+          break;
       }
     }
     window.addEventListener("message", onMessage);
@@ -496,6 +620,27 @@ function GamePlayer({
           >
             {t("connect")}
           </button>
+        </div>
+      )}
+
+      {challenge && (
+        <div data-testid="challenge-banner" className="rounded-xl border border-neon/40 bg-neon/5 px-4 py-2.5 text-sm">
+          {challenge.isMine ? (
+            <span>{t("challengeMine", { target: fmt(challenge.target, challenge.format) })}</span>
+          ) : challenge.expired ? (
+            <span className="text-muted">{t("challengeExpired", { by: challenge.by })}</span>
+          ) : (
+            <span>
+              ⚔️ {t(challenge.order === "ASC" ? "challengeBannerTime" : "challengeBanner", { by: challenge.by, target: fmt(challenge.target, challenge.format) })}
+              {!canSubmitScore && <span className="text-muted"> · {t("challengeLogin")}</span>}
+              {challenge.me && (
+                <span className={challenge.me.beaten ? " font-semibold text-neon-lime" : " text-muted"}>
+                  {" "}
+                  · {t(challenge.me.beaten ? "challengeYouBeat" : "challengeYourBest", { best: fmt(challenge.me.best, challenge.format) })}
+                </span>
+              )}
+            </span>
+          )}
         </div>
       )}
 
@@ -545,6 +690,16 @@ function GamePlayer({
         <div className="flex flex-wrap items-start gap-2">
           <ShareButton hasScore={Boolean(lastScore)} onClick={() => openShare("share", { score: lastScore?.value ?? null })} />
           {canSubmitScore && invite && <InviteButton onClick={() => openShare("invite")} invited={invite.invited} />}
+          {canSubmitScore && canChallenge && (
+            <button
+              type="button"
+              data-testid="challenge-button"
+              onClick={() => void createChallenge({})}
+              className="rounded-lg border border-line px-3 py-1.5 text-sm text-muted hover:border-neon hover:text-ink"
+            >
+              ⚔️ {t("challengeButton")}
+            </button>
+          )}
           <ReportGameButton slug={slug} />
         </div>
         <button

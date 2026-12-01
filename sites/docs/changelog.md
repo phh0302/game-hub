@@ -14,6 +14,7 @@ Mỗi **bản chính** có đường dẫn riêng (`/sdk/v1/`, `/sdk/v2/`, `/sdk
 - 20/11/2026: chế độ độc lập – `saveState()` / `loadState()` lưu theo tài khoản khi người chơi đã `login()` (API `/api/p1/state`), chung dữ liệu với bản trên hub.
 - 23/11/2026: **`GameHub.share()` / `GameHub.invite()`** – bảng chia sẻ của hub, link mời tính bạn bè cho người chơi; `init` có `social` và `invites` ([Chia sẻ & mời bạn](/sdk#chia-se)). Giao thức thêm `SHARE`, `INVITE`, `SHARE_RESULT`.
 - 26/11/2026: **`GameHub.rooms`** – phòng chơi nhiều người theo lượt (tạo / vào bằng mã / mời bằng link, bắt đầu, gửi nước đi, hết giờ lượt), sự kiện `room`, `init.rooms` + `init.roomCode` ([Phòng chơi theo lượt](/sdk#phong)). Giao thức thêm `ROOM`, `ROOM_RESULT`, `ROOM_UPDATE`.
+- 01/12/2026: **`GameHub.challenge({ seed })`** – thách đấu điểm: bạn bè chơi cùng seed và phải vượt điểm đã lưu; `init.challenges` + `init.challenge`, kết quả `gameOver()` có `challenge` ([Thách đấu điểm](/sdk#thach-dau)). Giao thức thêm `CHALLENGE` (trả lời bằng `SHARE_RESULT` kèm `code`). Gói npm `@monlabs/sdk` 3.4.0.
 
 Chuyển từ v2: không bắt buộc sửa gì – code không dùng giá trị trả về của `gameOver()` chạy y như cũ. Game đang lưu bằng `localStorage` nên chuyển sang `saveState()`.
 

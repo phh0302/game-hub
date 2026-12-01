@@ -83,7 +83,9 @@
       "SESSION_NOT_FOUND": "Round not found, please start a new game.",
       "SESSION_NOT_STARTED": "Score not recorded: the round couldn't be started on the server (try reloading the page).",
       "UNAUTHORIZED": "Your session expired, please connect your wallet again.",
-      "UNKNOWN": "Couldn't save your score, please try again."
+      "UNKNOWN": "Couldn't save your score, please try again.",
+      "NO_RECENT_SCORE": "Finish a game (with a saved score) before challenging",
+      "CHALLENGE_NOT_FOUND": "Challenge not found"
     },
     "notSavedLateLogin": "You scored {score}, but this round started before you connected your wallet, so it wasn't saved. Your next round will count!",
     "dismiss": "Dismiss",
@@ -91,7 +93,17 @@
     "savedTime": "Saved time {score}. Your best: {best} · rank #{rank}",
     "newBestTime": "New record: {score}! You're rank #{rank}",
     "notSavedLateLoginTime": "You finished in {score}, but this round started before you connected your wallet so it wasn't saved. Next round counts!",
-    "tournamentRank": "Live event: rank #{rank}"
+    "tournamentRank": "Live event: rank #{rank}",
+    "challengeButton": "Challenge",
+    "challengeLogin": "Connect a wallet to challenge friends and save results",
+    "challengeBeaten": "You beat {by}'s challenge!",
+    "challengeNotYet": "Not past {by} ({target}) yet – try again",
+    "challengeMine": "This is your challenge ({target}) – send the link to friends so they can beat it",
+    "challengeExpired": "{by}'s challenge has expired – you can still play normally",
+    "challengeBanner": "{by} challenges you to beat {target} points",
+    "challengeBannerTime": "{by} challenges you to finish faster than {target}",
+    "challengeYouBeat": "you beat it ({best})",
+    "challengeYourBest": "your best: {best}"
   },
   "leaderboard": {
     "title": "Leaderboard",
@@ -724,7 +736,9 @@
     "invitedCount": "{count} invited",
     "inviteText": "Come play {game} with me on Game Hub!",
     "inviteHint": "Friends who connect a wallet for the first time through this link count as your invites.",
-    "roomInviteText": "Join room {code} and play {game} with me on Game Hub!"
+    "roomInviteText": "Join room {code} and play {game} with me on Game Hub!",
+    "challengeText": "I scored {score} in {game} – can you beat it? Play my exact level on Game Hub!",
+    "challengeTextTime": "I finished {game} in {score} – can you be faster? Play my exact level on Game Hub!"
   },
   "adminStats": {
     "title": "Analytics",
@@ -1035,7 +1049,10 @@
       "share": "Share / invite",
       "locale": "Language",
       "invites": "Friends invited",
-      "rooms": "Rooms"
+      "rooms": "Rooms",
+      "challenge": "Open via challenge link (seed, score to beat)",
+      "challengeSeed": "Challenge seed",
+      "challengeTarget": "Score to beat"
     },
     "checklist": "Game has called",
     "log": "SDK log",
@@ -1057,7 +1074,9 @@
       "state": "Saving progress failed",
       "trackDropped": "{dropped} events dropped (bad name, more than 50 per call…)",
       "url": "Invalid address – use http:// or https://",
-      "roomChanged": "Room changed (ROOM_CHANGED) – the game should wait for the next room event and retry"
+      "roomChanged": "Room changed (ROOM_CHANGED) – the game should wait for the next room event and retry",
+      "challengeNoScore": "challenge() before any saved score – call it after gameOver()",
+      "challengeNoSeed": "challenge() without a seed – friends will get a different level"
     },
     "rooms": {
       "title": "Simulated rooms",
@@ -1085,7 +1104,8 @@
       "badWinner": "Winning seat must be a number",
       "notBotTurn": "It's not a virtual player's turn",
       "reloadedInvite": "Reloaded game with init.roomCode = {code}"
-    }
+    },
+    "challengeText": "Sandbox: challenge {score} points"
   },
   "devTokens": {
     "title": "Tokens for CLI / CI",

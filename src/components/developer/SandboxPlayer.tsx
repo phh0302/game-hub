@@ -19,11 +19,16 @@ type Settings = {
   interstitial: boolean;
   share: boolean;
   rooms: boolean;
+  /** Mở game như bạn bè bấm link thách đấu (init.challenge) */
+  challenge: boolean;
+  challengeSeed: string;
+  challengeTarget: number;
   locale: "vi" | "en";
   invites: number;
 };
 
-const CHECKS = ["READY", "GAME_START", "GAME_OVER", "STATE_SAVE", "STATE_LOAD", "TRACK", "SHARE", "AD_REQUEST", "ROOM"] as const;
+const CHECKS = ["READY", "GAME_START", "GAME_OVER", "STATE_SAVE", "STATE_LOAD", "TRACK", "SHARE", "AD_REQUEST", "ROOM", "CHALLENGE"] as const;
+const SANDBOX_CHALLENGE = "SANDBXAA";
 
 const ME = { id: "me", name: "sandbox_player" };
 const botName = (n: number, locale: string) => (locale === "en" ? `Virtual player ${n}` : `Người chơi ảo ${n}`);
@@ -59,6 +64,9 @@ export function SandboxPlayer({ initialUrl }: { initialUrl: string }) {
     interstitial: true,
     share: true,
     rooms: true,
+    challenge: false,
+    challengeSeed: "sandbox-seed",
+    challengeTarget: 100,
     locale: "vi",
     invites: 0,
   });
@@ -72,6 +80,8 @@ export function SandboxPlayer({ initialUrl }: { initialUrl: string }) {
   const [listening, setListening] = useState(false);
   /** Phòng giả lập trong trình duyệt + seq gần nhất game đã biết (để ROOM_UPDATE kèm đúng các nước đi mới) */
   const rooms = useRef(new MockRooms());
+  /** requestId của CHALLENGE đang mở bảng chia sẻ → SHARE_RESULT kèm mã thách đấu */
+  const challengeReq = useRef<string | null>(null);
   const gameSeq = useRef<number | null>(null);
   const [roomView, setRoomView] = useState<MockRoomView | null>(null);
   const [inviteCode, setInviteCode] = useState<string | null>(null);
@@ -102,6 +112,19 @@ export function SandboxPlayer({ initialUrl }: { initialUrl: string }) {
       invites: s.loggedIn ? { count: s.invites, viaGame: s.invites, invitedBy: null } : null,
       rooms: s.rooms,
       roomCode: s.rooms ? code : null,
+      challenges: true,
+      challenge: s.challenge
+        ? {
+            code: SANDBOX_CHALLENGE,
+            by: s.locale === "en" ? "Virtual player 1" : "Người chơi ảo 1",
+            target: s.challengeTarget,
+            order: "DESC",
+            format: "number",
+            seed: s.challengeSeed.trim() || null,
+            expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+            expired: false,
+          }
+        : null,
     }),
     [],
   );
@@ -170,6 +193,9 @@ export function SandboxPlayer({ initialUrl }: { initialUrl: string }) {
               best: session.current.best,
               isPersonalBest: isBest,
               rank: 1,
+              challenge: s.challenge
+                ? { code: SANDBOX_CHALLENGE, by: "sandbox", target: s.challengeTarget, beaten: score > s.challengeTarget, best: score }
+                : null,
             });
           }
           session.current.started = null;
@@ -208,6 +234,28 @@ export function SandboxPlayer({ initialUrl }: { initialUrl: string }) {
             url: `https://play.monlabs.fun/games/your-game${Number.isFinite(score) ? `?score=${score}` : ""}`,
             requestId: typeof p.requestId === "string" ? p.requestId : undefined,
           });
+          break;
+        }
+        case "CHALLENGE": {
+          // Như hub thật: cần đã lưu điểm (ván vừa xong) → bảng chia sẻ link ?challenge=MÃ, trả mã trong SHARE_RESULT
+          const requestId = typeof p.requestId === "string" ? p.requestId : undefined;
+          const seed = typeof p.seed === "string" ? p.seed : null;
+          if (!s.loggedIn || !s.canSubmitScore) {
+            send("SHARE_RESULT", { requestId, shared: false, method: null, reason: "LOGIN_REQUIRED" });
+          } else if (session.current.best === null) {
+            log("warn", tr("warn.challengeNoScore"));
+            send("SHARE_RESULT", { requestId, shared: false, method: null, reason: "NO_RECENT_SCORE" });
+          } else {
+            if (!seed) log("warn", tr("warn.challengeNoSeed"));
+            challengeReq.current = requestId ?? null;
+            setShareReq({
+              kind: "share",
+              title: "Sandbox",
+              text: tr("challengeText", { score: session.current.best }),
+              url: `https://play.monlabs.fun/games/your-game?challenge=${SANDBOX_CHALLENGE}`,
+              requestId,
+            });
+          }
           break;
         }
         case "ROOM": {
@@ -316,7 +364,11 @@ export function SandboxPlayer({ initialUrl }: { initialUrl: string }) {
   };
 
   const closeShare = (outcome: ShareOutcome) => {
-    if (shareReq?.requestId) post("SHARE_RESULT", { requestId: shareReq.requestId, ...outcome });
+    if (shareReq?.requestId) {
+      const isChallenge = challengeReq.current === shareReq.requestId;
+      challengeReq.current = null;
+      post("SHARE_RESULT", { requestId: shareReq.requestId, ...outcome, ...(isChallenge ? { code: SANDBOX_CHALLENGE } : {}) });
+    }
     setShareReq(null);
   };
 
@@ -431,6 +483,28 @@ export function SandboxPlayer({ initialUrl }: { initialUrl: string }) {
               <Toggle k="interstitial" />
               <Toggle k="share" />
               <Toggle k="rooms" />
+              <label className="col-span-2 flex flex-wrap items-center gap-2">
+                <input type="checkbox" checked={settings.challenge} onChange={() => toggle("challenge")} />
+                {t("settings.challenge")}
+                {settings.challenge && (
+                  <>
+                    <input
+                      aria-label={t("settings.challengeSeed")}
+                      value={settings.challengeSeed}
+                      onChange={(e) => setSettings((x) => ({ ...x, challengeSeed: e.target.value.slice(0, 64) }))}
+                      placeholder="seed"
+                      className="w-28 rounded border border-line bg-bg px-1 py-0.5 font-mono"
+                    />
+                    <input
+                      type="number"
+                      aria-label={t("settings.challengeTarget")}
+                      value={settings.challengeTarget}
+                      onChange={(e) => setSettings((x) => ({ ...x, challengeTarget: Math.max(0, Number(e.target.value) || 0) }))}
+                      className="w-20 rounded border border-line bg-bg px-1 py-0.5"
+                    />
+                  </>
+                )}
+              </label>
               <label className="flex items-center gap-2">
                 {t("settings.locale")}
                 <select
