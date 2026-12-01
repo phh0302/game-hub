@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { expect, test, type FrameLocator, type Page } from "@playwright/test";
 import { installWallet, login, WALLETS } from "./wallet";
 
@@ -51,7 +52,7 @@ test("Ca khó test tay: ví giữa ván, mất mạng, khóa người chơi, stu
   browser,
 }) => {
   test.setTimeout(240_000);
-  const db = new PrismaClient();
+  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
   const ctx = await browser.newContext({ locale: "vi-VN" });
   const p3 = await ctx.newPage();
   await installWallet(p3, "third");

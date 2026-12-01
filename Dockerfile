@@ -7,7 +7,7 @@
 FROM node:22-bookworm-slim AS deps
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json prisma.config.ts ./
 COPY prisma ./prisma
 # Giống CI/Vercel: npm install (lock tạo trên Windows đôi khi lệch vài gói phụ với Linux)
 RUN npm install --no-audit --no-fund
@@ -34,6 +34,7 @@ RUN npx prisma generate && npm run build
 # ── 3. Migrate (chạy 1 lần rồi thoát) ────────────────────────
 FROM deps AS migrate
 COPY prisma ./prisma
+COPY prisma.config.ts ./
 COPY tsconfig.json ./
 COPY src ./src
 CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed"]
