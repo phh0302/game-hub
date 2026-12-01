@@ -16,4 +16,8 @@ Key points to keep in mind when preparing your game:
 - There's **no revenue share program yet**; if one comes, it will have its own terms
 - To take your game down: ask an admin any time
 
+## Platform API Terms
+
+Studios using the [Platform API](/en/ngoai-hub) for games outside the hub also need the owner to accept the **Platform API Terms** (beta, versioned) before creating keys: **[play.monlabs.fun/terms/platform](https://play.monlabs.fun/terms/platform)**. A new version must be accepted again in the Platform API section of the game page; existing keys keep working.
+
 This page is only a summary; where they differ, the version on Game Hub is the one in force.

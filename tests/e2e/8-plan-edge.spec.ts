@@ -68,6 +68,8 @@ test("Gói: giới hạn giải đấu, hạ gói thì ngừng webhook, hết h�
       gameId = list.data.games.find((g) => g.slug === "e2e-plan-edge")!.id;
     }
     expect((await hubApi(page, `/developer/games/${gameId}`, "PATCH", { allowedOrigins: [GAME_ORIGIN] })).status).toBe(200);
+    // Chủ studio đồng ý Điều khoản Platform API (lặp lại không sao) trước khi tạo key
+    expect((await hubApi(page, "/developer/studio/platform-terms", "POST")).status).toBe(200);
     const pk = await hubApi<{ key: string }>(page, `/developer/games/${gameId}/keys`, "POST", { kind: "PUBLISHABLE" });
     const sk = await hubApi<{ key: string }>(page, `/developer/games/${gameId}/keys`, "POST", { kind: "SECRET" });
     expect([pk.status, sk.status]).toEqual([201, 201]);

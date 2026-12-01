@@ -20,7 +20,7 @@ import { generateApiKey } from "@/modules/platform/keys";
 import { normalizeOrigin } from "@/modules/platform/origins";
 import { readGameSettings, readLeaderboardSettings } from "@/modules/games/settings";
 import { assertCanAddProject, assertFeature, planOf } from "@/modules/platform/quota";
-import { DEVELOPER_TERMS_VERSION, isTermsUpToDate } from "./terms";
+import { DEVELOPER_TERMS_VERSION, isPlatformTermsUpToDate, isTermsUpToDate, PLATFORM_TERMS_VERSION } from "./terms";
 import { SPIKE_THRESHOLD } from "@/modules/scores/reject-watch";
 import type {
   ApiKeyCreateInput,
@@ -45,7 +45,14 @@ export async function getMyStudio(userId: string) {
     include: { studio: true },
     orderBy: { createdAt: "asc" },
   });
-  return member ? { ...member.studio, myRole: member.role, termsUpToDate: isTermsUpToDate(member.studio) } : null;
+  return member
+    ? {
+        ...member.studio,
+        myRole: member.role,
+        termsUpToDate: isTermsUpToDate(member.studio),
+        platformTermsUpToDate: isPlatformTermsUpToDate(member.studio),
+      }
+    : null;
 }
 
 type MyStudio = NonNullable<Awaited<ReturnType<typeof getMyStudio>>>;
@@ -54,6 +61,13 @@ type MyStudio = NonNullable<Awaited<ReturnType<typeof getMyStudio>>>;
 export function assertTermsAccepted(studio: { termsVersion: string | null }) {
   if (!isTermsUpToDate(studio)) {
     throw new ApiError(403, "TERMS_NOT_ACCEPTED", "Studio cần đồng ý điều khoản người đăng game phiên bản mới");
+  }
+}
+
+/** Chặn tạo key Platform API khi studio chưa đồng ý Điều khoản Platform API phiên bản hiện tại */
+export function assertPlatformTermsAccepted(studio: { platformTermsVersion: string | null }) {
+  if (!isPlatformTermsUpToDate(studio)) {
+    throw new ApiError(403, "PLATFORM_TERMS_NOT_ACCEPTED", "Studio cần đồng ý Điều khoản Platform API phiên bản mới trước khi tạo key");
   }
 }
 
@@ -70,6 +84,20 @@ export async function acceptTerms(userId: string) {
     data: { termsVersion: DEVELOPER_TERMS_VERSION, termsAcceptedAt: new Date(), termsAcceptedById: userId },
   });
   await logEvent({ type: "studio.terms", userId, data: { studioId: studio.id, version: DEVELOPER_TERMS_VERSION } });
+  return getMyStudio(userId);
+}
+
+/** Chủ studio đồng ý Điều khoản Platform API phiên bản hiện tại (ghi người đồng ý + thời điểm) */
+export async function acceptPlatformTerms(userId: string) {
+  const studio = await requireMyStudio(userId);
+  assertOwner(studio);
+  if (!studio.platformTermsUpToDate) {
+    await prisma.studio.update({
+      where: { id: studio.id },
+      data: { platformTermsVersion: PLATFORM_TERMS_VERSION, platformTermsAcceptedAt: new Date(), platformTermsAcceptedById: userId },
+    });
+    await logEvent({ type: "studio.platform_terms", userId, data: { studioId: studio.id, version: PLATFORM_TERMS_VERSION } });
+  }
   return getMyStudio(userId);
 }
 
@@ -585,6 +613,7 @@ export async function listGameApiKeys(studio: Studio, gameId: string) {
 /** Tạo khóa – khóa đầy đủ chỉ trả về đúng 1 lần này */
 export async function createGameApiKey(studio: Studio, userId: string, gameId: string, input: ApiKeyCreateInput) {
   assertTermsAccepted(studio);
+  assertPlatformTermsAccepted(studio);
   const game = await findStudioGame(studio.id, gameId);
   const plan = planOf(studio);
   if (input.kind === "SECRET") assertFeature(plan, "serverApi");

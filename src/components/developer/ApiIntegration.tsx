@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { apiFetch, errorCode } from "@/lib/client-api";
 import { ghostBtn, inputCls, primaryBtn, Section, useErrorText } from "./shared";
+import { PLATFORM_TERMS_VERSION } from "@/modules/developer/terms";
 
 type ApiKey = { id: string; kind: "PUBLISHABLE" | "SECRET"; prefix: string; createdAt: string; lastUsedAt: string | null; revokedAt: string | null };
 
@@ -27,6 +28,9 @@ export function ApiIntegration({
   const [confirmRevoke, setConfirmRevoke] = useState<string | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Điều khoản Platform API: chưa đồng ý phiên bản hiện tại → chưa tạo được key (key cũ vẫn chạy) */
+  const [terms, setTerms] = useState<{ upToDate: boolean; owner: boolean } | null>(null);
+  const [agreed, setAgreed] = useState(false);
   const date = new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-US", { dateStyle: "short", timeStyle: "short" });
   const hubOrigin = typeof window === "undefined" ? "" : window.location.origin;
 
@@ -42,6 +46,19 @@ export function ApiIntegration({
   useEffect(() => {
     void loadKeys();
   }, [loadKeys]);
+
+  useEffect(() => {
+    apiFetch<{ studio: { platformTermsUpToDate: boolean; myRole: string } | null }>("/developer/studio")
+      .then(({ studio }) => studio && setTerms({ upToDate: studio.platformTermsUpToDate, owner: studio.myRole === "OWNER" }))
+      .catch(() => undefined);
+  }, []);
+
+  async function acceptPlatformTerms() {
+    await act(async () => {
+      await apiFetch("/developer/studio/platform-terms", { method: "POST" });
+      setTerms((x) => (x ? { ...x, upToDate: true } : x));
+    }, t("platformTermsAccepted"));
+  }
 
   async function act(action: () => Promise<unknown>, okText: string) {
     setBusy(true);
@@ -114,15 +131,39 @@ export function ApiIntegration({
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold">{t("keys")}</h3>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy} className={primaryBtn} onClick={() => createKey("PUBLISHABLE")}>
-              + {t("createKey")}
-            </button>
-            <button type="button" disabled={busy} className={ghostBtn} onClick={() => createKey("SECRET")}>
-              + {t("createSecretKey")}
-            </button>
-          </div>
+          {terms?.upToDate === true && (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={busy} className={primaryBtn} onClick={() => createKey("PUBLISHABLE")}>
+                + {t("createKey")}
+              </button>
+              <button type="button" disabled={busy} className={ghostBtn} onClick={() => createKey("SECRET")}>
+                + {t("createSecretKey")}
+              </button>
+            </div>
+          )}
         </div>
+
+        {terms && !terms.upToDate && (
+          <div data-testid="platform-terms" className="flex flex-col gap-2 rounded-xl border border-neon/40 bg-neon/5 p-3 text-sm">
+            <p>
+              {t(terms.owner ? "platformTermsOwner" : "platformTermsMember")}{" "}
+              <a href="/terms/platform" target="_blank" rel="noreferrer" className="font-semibold text-neon underline">
+                {t("platformTermsRead", { version: PLATFORM_TERMS_VERSION })} ↗
+              </a>
+            </p>
+            {terms.owner && (
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={agreed} onChange={() => setAgreed((a) => !a)} />
+                  {t("platformTermsAgree")}
+                </label>
+                <button type="button" disabled={!agreed || busy} className={primaryBtn} onClick={() => void acceptPlatformTerms()}>
+                  {t("platformTermsAccept")}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         {newKey && (
           <div

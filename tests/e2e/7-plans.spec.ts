@@ -58,6 +58,8 @@ test("Gói & hạn mức: Free chặn Server API / webhook, hết hạn mức th
 
   // Hạn mức đặt sát mức đang dùng của tháng (các test trước đã dùng Platform API)
   await setPlan({ plan: "PRO" });
+  // Chủ studio đồng ý Điều khoản Platform API (lặp lại không sao) trước khi tạo key
+  expect((await hubApi(page, "/developer/studio/platform-terms", "POST")).status).toBe(200);
   const pk = await hubApi<{ key: string }>(page, `/developer/games/${gameId}/keys`, "POST", { kind: "PUBLISHABLE" });
   expect(pk.status).toBe(201);
   const before = (await hubApi<Summary>(page, "/developer/plan")).data;

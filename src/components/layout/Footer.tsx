@@ -12,6 +12,9 @@ export async function Footer() {
         <Link href="/contact" className="font-semibold text-ink hover:text-neon">
           {t("feedback")}
         </Link>
+        <Link href="/terms/platform" className="hover:text-neon">
+          {t("platformTerms")}
+        </Link>
         <Link href="/privacy" className="hover:text-neon">
           {t("privacy")}
         </Link>

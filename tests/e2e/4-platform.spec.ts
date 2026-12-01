@@ -58,7 +58,22 @@ test("Platform API: game ngoài hub đăng nhập khách / ví, nộp điểm, b
   await page.getByLabel("Domain được gọi API (mỗi dòng 1 domain)").fill(GAME_ORIGIN);
   await page.getByRole("button", { name: "Lưu domain" }).click();
   await expect(page.getByText("Đã lưu domain.")).toBeVisible();
-  await page.getByRole("button", { name: "+ Tạo key" }).click();
+  // Điều khoản Platform API: chưa đồng ý → không tạo được key (lần đầu chạy); đồng ý trên giao diện rồi mới tạo
+  const createBtn = page.getByRole("button", { name: "+ Tạo key" });
+  const termsBox = page.getByTestId("platform-terms");
+  await expect(createBtn.or(termsBox)).toBeVisible();
+  if (await termsBox.isVisible()) {
+    const blocked = await hubApi<{ error: { code: string } }>(page, `/developer/games/${gameId}/keys`, "POST", { kind: "PUBLISHABLE" });
+    expect(blocked.status).toBe(403);
+    expect(blocked.data.error.code).toBe("PLATFORM_TERMS_NOT_ACCEPTED");
+    await expect(termsBox.getByRole("link", { name: /Đọc điều khoản/ })).toHaveAttribute("href", "/terms/platform");
+    const accept = termsBox.getByRole("button", { name: "Đồng ý" });
+    await expect(accept).toBeDisabled();
+    await termsBox.getByLabel("Tôi đã đọc và đồng ý thay mặt studio").check();
+    await accept.click();
+    await expect(page.getByText("Đã đồng ý Điều khoản Platform API.")).toBeVisible();
+  }
+  await createBtn.click();
   const key = (await page.getByTestId("new-api-key").textContent())!.trim();
   expect(key).toMatch(/^pk_live_[0-9A-Za-z]{32}$/);
 

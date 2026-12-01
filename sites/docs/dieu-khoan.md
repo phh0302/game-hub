@@ -16,4 +16,8 @@ Những điểm chính cần nhớ khi chuẩn bị game:
 - Hiện **chưa có chương trình chia doanh thu**; khi có sẽ có điều khoản riêng
 - Muốn gỡ game: yêu cầu admin bất cứ lúc nào
 
+## Điều khoản Platform API
+
+Studio dùng [Platform API](/ngoai-hub) cho game chạy ngoài hub cần chủ studio đồng ý thêm **Điều khoản Platform API** (bản beta, có số phiên bản) trước khi tạo key: **[play.monlabs.fun/terms/platform](https://play.monlabs.fun/terms/platform)**. Phiên bản mới → đồng ý lại ở mục Platform API của trang game; key đã tạo vẫn hoạt động.
+
 Trang này chỉ tóm tắt; khi có khác biệt, bản ở Game Hub là bản có hiệu lực.

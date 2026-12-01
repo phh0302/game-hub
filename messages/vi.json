@@ -27,7 +27,8 @@
   "footer": {
     "privacy": "Quyền riêng tư",
     "rights": "© {year} Game Hub. Mọi quyền được bảo lưu.",
-    "feedback": "Góp ý & liên hệ"
+    "feedback": "Góp ý & liên hệ",
+    "platformTerms": "Điều khoản Platform API"
   },
   "auth": {
     "connect": "Kết nối ví",
@@ -366,7 +367,8 @@
       "IP_BLOCKED": "Bạn gửi quá nhiều yêu cầu nên tạm bị chặn khoảng 15 phút.",
       "GAME_LOCKED": "Game đang bị khóa – liên hệ admin.",
       "NOT_PUBLISHED_YET": "Game chưa phát hành – bản đầu tiên do admin duyệt.",
-      "VERSION_NOT_APPROVED": "Chỉ đặt được phiên bản đã duyệt."
+      "VERSION_NOT_APPROVED": "Chỉ đặt được phiên bản đã duyệt.",
+      "PLATFORM_TERMS_NOT_ACCEPTED": "Studio chưa đồng ý Điều khoản Platform API mới nhất – đồng ý ở mục Platform API rồi tạo key."
     },
     "agreePrefix": "Tôi đã đọc và đồng ý với",
     "termsLink": "Điều khoản dành cho người đăng game",
@@ -409,7 +411,13 @@
       "saveScoring": "Lưu cách nhận điểm",
       "scoringSaved": "Đã lưu cách nhận điểm.",
       "serverSnippetTitle": "Nộp điểm từ máy chủ của game",
-      "serverSnippetComment": "Chạy trên máy chủ (Node.js) – sessionId do game lấy từ GameHub.gameStart()"
+      "serverSnippetComment": "Chạy trên máy chủ (Node.js) – sessionId do game lấy từ GameHub.gameStart()",
+      "platformTermsOwner": "Trước khi tạo key, chủ studio cần đồng ý Điều khoản Platform API (key đã tạo vẫn hoạt động).",
+      "platformTermsMember": "Chủ studio cần đồng ý Điều khoản Platform API trước khi studio tạo key mới.",
+      "platformTermsRead": "Đọc điều khoản (phiên bản {version})",
+      "platformTermsAgree": "Tôi đã đọc và đồng ý thay mặt studio",
+      "platformTermsAccept": "Đồng ý",
+      "platformTermsAccepted": "Đã đồng ý Điều khoản Platform API."
     },
     "log": {
       "title": "Nhật ký hoạt động",

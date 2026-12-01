@@ -65,6 +65,8 @@ test("Webhook: ping có chữ ký, score.submitted, lỗi thì gửi lại; số
       expect(created.status).toBe(201);
     }
     expect((await hubApi(page, `/developer/games/${gameId}`, "PATCH", { allowedOrigins: [GAME_ORIGIN] })).status).toBe(200);
+    // Chủ studio đồng ý Điều khoản Platform API (lặp lại không sao) trước khi tạo key
+    expect((await hubApi(page, "/developer/studio/platform-terms", "POST")).status).toBe(200);
     const pk = await hubApi<{ key: string }>(page, `/developer/games/${gameId}/keys`, "POST", {});
     expect(pk.status).toBe(201);
 
