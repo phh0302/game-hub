@@ -1,6 +1,8 @@
 import { Prisma, PrismaClient } from "@prisma/client";
+import { createDbAdapter } from "../src/lib/db-adapter";
 
-const prisma = new PrismaClient();
+// Seed chạy như migration: kết nối trực tiếp nếu có (Prisma 7 bắt buộc driver adapter)
+const prisma = new PrismaClient({ adapter: createDbAdapter(process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL) });
 
 const CATEGORIES = [
   { slug: "puzzle", vi: "Giải đố", en: "Puzzle" },
