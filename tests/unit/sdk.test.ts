@@ -163,3 +163,31 @@ test("share(): ngoài hub dùng bảng chia sẻ của máy, không có thì cop
   assert.equal((await none.G.share()).reason, "UNSUPPORTED");
   assert.deepEqual(JSON.parse(JSON.stringify((await none.G.init()).social)), { share: false, invite: false });
 });
+
+test("challenge(): trong hub gửi CHALLENGE (seed, text) và nhận mã; hub cũ / ngoài hub → UNSUPPORTED", async () => {
+  const { G, sent, hub } = loadSdk(true);
+  const p = G.init();
+  const info = { code: "ABCDEFGH", by: "an", target: 120, order: "DESC", format: "number", seed: "lv-7", expiresAt: "2026-12-08T00:00:00.000Z", expired: false };
+  hub("INIT", { protocolVersion: 1, standalone: false, locale: "vi", player: null, canSubmitScore: true, challenges: true, challenge: info });
+  const data = await p;
+  assert.equal(data.challenge.seed, "lv-7");
+
+  const r = G.challenge({ seed: 987654, text: "  Vượt mình đi  " });
+  const msg = sent.find((m) => m.type === "CHALLENGE")!;
+  assert.equal(msg.payload.seed, "987654");
+  assert.equal(msg.payload.text, "Vượt mình đi");
+  hub("SHARE_RESULT", { requestId: msg.payload.requestId, shared: true, method: "copy", code: "KLMNPQRS" });
+  assert.deepEqual(JSON.parse(JSON.stringify(await r)), { shared: true, method: "copy", code: "KLMNPQRS" });
+
+  const old = loadSdk(true);
+  const p2 = old.G.init();
+  old.hub("INIT", { protocolVersion: 1, standalone: false, locale: "vi", player: null, canSubmitScore: true });
+  const d2 = await p2;
+  assert.equal(d2.challenge, null);
+  assert.equal(d2.challenges, false);
+  assert.equal((await old.G.challenge()).reason, "UNSUPPORTED");
+  assert.equal(old.sent.filter((m) => m.type === "CHALLENGE").length, 0);
+
+  const alone = loadSdk(false);
+  assert.equal((await alone.G.challenge({ seed: 1 })).reason, "UNSUPPORTED");
+});

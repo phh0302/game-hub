@@ -53,6 +53,8 @@ export function normalizeRoute(pathname: string): string {
     if (i === 4 && all[1] === "api" && all[3] === "games") return ":slug";
     // /api/v1/games/<slug>/rooms/<mã phòng>/... → gộp mọi phòng thành 1 route
     if (i === 6 && all[5] === "rooms" && all[3] === "games") return ":code";
+    // /api/v1/challenges/<mã thách đấu>
+    if (i === 4 && all[3] === "challenges" && all[1] === "api") return ":code";
     if (ID_LIKE.test(seg)) return ":id";
     return seg;
   });

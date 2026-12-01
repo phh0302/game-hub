@@ -32,7 +32,7 @@ export function parseRefCookie(value: string | null | undefined): { code: string
 /** Link mời: trang game (hoặc trang chủ) + ?ref=mã. Có điểm → thêm ?score= để ảnh chia sẻ hiện "Mình đạt X điểm" */
 export function inviteUrl(
   origin: string,
-  options: { slug?: string | null; code?: string | null; score?: number | null; room?: string | null },
+  options: { slug?: string | null; code?: string | null; score?: number | null; room?: string | null; challenge?: string | null },
 ): string {
   const url = new URL(options.slug ? `/games/${options.slug}` : "/", origin);
   if (options.score !== undefined && options.score !== null && Number.isFinite(options.score)) {
@@ -40,5 +40,6 @@ export function inviteUrl(
   }
   if (options.code && isInviteCode(options.code)) url.searchParams.set("ref", options.code);
   if (options.room && /^[A-Z2-9]{6}$/.test(options.room)) url.searchParams.set("room", options.room);
+  if (options.challenge && /^[A-Z2-9]{8}$/.test(options.challenge)) url.searchParams.set("challenge", options.challenge);
   return url.toString();
 }

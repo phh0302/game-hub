@@ -1,6 +1,6 @@
 {
   "name": "@monlabs/sdk",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "description": "Monlabs Game Hub SDK – scores, leaderboards, saved progress, analytics, share & invite, ads – with TypeScript types",
   "type": "module",
   "main": "./dist/index.js",

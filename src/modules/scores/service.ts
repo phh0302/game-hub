@@ -13,6 +13,7 @@ import { trackUsage } from "@/modules/platform/usage";
 import { enqueueWebhook } from "@/modules/platform/webhooks";
 import { admitPlayer, assertCanSaveScore, planForGame, recordScore } from "@/modules/platform/quota";
 import { watchRejected } from "./reject-watch";
+import { challengeForSession, recordChallengeScore } from "@/modules/challenges/service";
 
 const REJECT_STATUS: Record<ScoreRuleError, number> = {
   SESSION_EXPIRED: 410,
@@ -44,14 +45,21 @@ export type ScoringGame = {
 };
 
 /** Bắt đầu 1 lượt chơi – gắn với phiên bản game đang chạy */
-export async function startSession(userId: string, slug: string) {
-  return startSessionForGame(userId, await getPlayableGame(slug));
+export async function startSession(userId: string, slug: string, options: { challenge?: unknown } = {}) {
+  return startSessionForGame(userId, await getPlayableGame(slug), "hub", options);
 }
 
-export async function startSessionForGame(userId: string, game: ScoringGame, source: "hub" | "api" = "hub") {
+export async function startSessionForGame(
+  userId: string,
+  game: ScoringGame,
+  source: "hub" | "api" = "hub",
+  options: { challenge?: unknown } = {},
+) {
   await assertNotBanned(game.id, userId);
+  // Mở từ link thách đấu (?challenge=) → gắn vào lượt chơi; mã sai / hết hạn thì chơi thường
+  const challengeId = options.challenge === undefined ? null : await challengeForSession(options.challenge, game.id, userId);
   const session = await prisma.gameSession.create({
-    data: { userId, gameId: game.id, gameVersionId: game.currentVersionId },
+    data: { userId, gameId: game.id, gameVersionId: game.currentVersionId, ...(challengeId ? { metadata: { challengeId } } : {}) },
   });
   await logEvent({
     type: "session.start",
@@ -62,7 +70,7 @@ export async function startSessionForGame(userId: string, game: ScoringGame, sou
   await trackUsage(game.id, "sessions");
   // Platform API: tính người chơi hoạt động của tháng (vượt hạn mức vẫn cho chơi, chỉ chặn lưu điểm)
   if (source === "api") await admitPlayer(await planForGame(game.id), userId, game.id);
-  return { sessionId: session.id, startedAt: session.startedAt };
+  return { sessionId: session.id, startedAt: session.startedAt, challenge: challengeId ? true : undefined };
 }
 
 /**
@@ -212,7 +220,10 @@ export async function submitScoreForGame(
   const tournaments = await Promise.all(
     mirrors.map(async (m) => ({ key: m.key, rank: (await getUserRank(m, userId, "all"))?.rank ?? null })),
   );
+  const challengeId = (session.metadata as { challengeId?: unknown } | null)?.challengeId;
+  const challenge = typeof challengeId === "string" ? await recordChallengeScore(challengeId, userId, value, board.key) : null;
   return {
+    challenge,
     score: { id: score.id, value, durationSeconds, leaderboard: board.key },
     format: limits.format ?? "number",
     isNewBest,

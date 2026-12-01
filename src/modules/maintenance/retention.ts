@@ -17,6 +17,8 @@ export const RETENTION = {
   webhookDeliveriesDays: 30,
   /** Phòng chơi theo lượt đã kết thúc / hết hạn (kèm nước đi) – tính từ lần thay đổi cuối */
   finishedRoomsDays: 7,
+  /** Thách đấu điểm đã hết hạn (kèm điểm người nhận) – tính từ lúc hết hạn */
+  expiredChallengesDays: 30,
 } as const;
 
 const DAY = 86_400_000;
@@ -30,5 +32,6 @@ export function retentionCutoffs(now = new Date()) {
     monthlyPlayers: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (RETENTION.monthlyPlayersMonths - 1), 1)),
     webhookDeliveries: new Date(now.getTime() - RETENTION.webhookDeliveriesDays * DAY),
     rooms: new Date(now.getTime() - RETENTION.finishedRoomsDays * DAY),
+    challenges: new Date(now.getTime() - RETENTION.expiredChallengesDays * DAY),
   };
 }

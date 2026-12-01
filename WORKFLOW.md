@@ -296,7 +296,7 @@ Chọn: chơi theo lượt + phòng chờ chạy trên hạ tầng hiện có (V
 - [x] 17a. SDK `GameHub.share()` / `GameHub.invite()` (thêm vào v3), bảng chia sẻ của hub, link mời `?ref=`, ghi nhận bạn mới, `init.invites`, thẻ Mời bạn bè trong hồ sơ
 - [x] 17b. Phòng chờ (lobby) (PR #68): tạo phòng, mã phòng / link mời vào phòng, danh sách người trong phòng, chủ phòng bắt đầu
 - [x] 17c. Chơi theo lượt / thách đấu (PR #68; Sandbox giả lập PR #73): trạng thái ván lưu trên máy chủ, `GameHub.multiplayer` gửi nước đi + nhận lượt (polling), hết giờ lượt
-- [ ] 17d. Thách đấu điểm bất đồng bộ: gửi thử thách cho bạn, cùng seed, so điểm
+- [x] 17d. Thách đấu điểm bất đồng bộ (01/12): `GameHub.challenge({ seed })` + nút Thách đấu của hub, link `?challenge=MÃ` (7 ngày), điểm cần vượt lấy từ điểm đã lưu, bảng `Challenge` / `ChallengeEntry`, Sandbox giả lập; dọn thách đấu hết hạn quá 30 ngày
 
 ## Phase 18 – Stress test (25/11)
 - [x] Unit `zip-stress` (zip bomb, khai man kích thước, 2.000 file, đường dẫn độc), e2e `99c-stress-limits` (biên 64KB, ghi đồng thời, nộp điểm đồng thời, 429 + Retry-After), `npm run stress` (chặn production mặc định) – `docs/STRESS.md`
@@ -337,5 +337,7 @@ Chọn: chơi theo lượt + phòng chờ chạy trên hạ tầng hiện có (V
 | 14 | SDK v3 & công cụ cho developer | 1 ngày | Xong, đã kiểm tra trên production (18/11); chờ secret sao lưu |
 
 - [x] (01/12) Điều khoản Platform API bản beta: `/terms/platform` (vi/en, phiên bản `PLATFORM_TERMS_VERSION`), chủ studio tích "Tôi đồng ý" trước khi tạo key (API trả 403 `PLATFORM_TERMS_NOT_ACCEPTED`), ghi người đồng ý + thời điểm + sự kiện `studio.platform_terms`. Khi luật sư chốt bản chính thức: sửa `src/content/platform-terms.ts` + đổi phiên bản.
-- [ ] (01/12) Nâng cấp lớn do Dependabot mở – chưa merge: Next 16 (#77, CI xanh nhưng cần thử tay), Prisma 7 (#75 + #78, CI đỏ – phải nâng cùng lúc + đổi cấu hình), TypeScript 7 (#76, CI đỏ)
+- [x] (01/12) Prisma 7 (PR #81): `prisma.config.ts`, adapter `pg` (`src/lib/db-adapter.ts`, pool 5, chờ kết nối 5 giây), production đã kiểm tra
+- [x] (01/12) TypeScript 7 (#76): đóng – chờ Next / typescript-eslint hỗ trợ
+- [ ] Next 16 (#77): CI xanh; preview cần đăng nhập Vercel → người dùng thử tay: trang chủ, đăng nhập ví, chơi + lưu điểm, upload game (Developer), trang admin, Sandbox, đổi ngôn ngữ. `middleware.ts` chỉ bị đánh dấu cũ (chưa phải đổi sang `proxy.ts`)
 - [ ] Người dùng: bật "Automatically delete head branches" trong Settings của repo (~80 nhánh cũ; proxy của Claude không xóa được nhánh)
