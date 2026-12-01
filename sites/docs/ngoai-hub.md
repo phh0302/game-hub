@@ -8,7 +8,7 @@ Xem thử game mẫu: [play.monlabs.fun/demo/index.html](https://play.monlabs.fu
 
 1. Tạo studio và game trên [trang Developer](https://play.monlabs.fun/developer) như bình thường ([Studio & duyệt game](/studio)). Game không cần upload bản build hay chờ duyệt nếu chỉ chạy trên domain riêng.
 2. Trong trang game → mục **Platform API**, khai báo **domain** của game, mỗi dòng 1 domain, dạng `https://mygame.io`. Khi phát triển trên máy, thêm `http://localhost:5173` (http chỉ dùng được cho localhost).
-3. Bấm **Tạo key** → sao chép **publishable key** `pk_live_…` (chỉ hiện 1 lần).
+3. Lần đầu: chủ studio đọc [Điều khoản Platform API](https://play.monlabs.fun/terms/platform), tích ô đồng ý rồi bấm **Đồng ý** (một lần cho cả studio; khi có phiên bản mới cần đồng ý lại – key cũ vẫn chạy). Sau đó bấm **Tạo key** → sao chép **publishable key** `pk_live_…` (chỉ hiện 1 lần).
 4. Nhúng SDK và gọi `init` kèm key:
 
 ```html

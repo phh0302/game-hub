@@ -8,7 +8,7 @@ Try the sample game: [play.monlabs.fun/demo/index.html](https://play.monlabs.fun
 
 1. Create a studio and a game on the [Developer page](https://play.monlabs.fun/developer) as usual ([Studio & review](/en/studio)). A game that only runs on your own domain doesn't need a build upload or review.
 2. On the game page → **Platform API**, list your game's **domains**, one per line, like `https://mygame.io`. For local development add `http://localhost:5173` (http only works for localhost).
-3. Click **Create key** → copy the **publishable key** `pk_live_…` (shown once).
+3. First time only: the studio owner reads the [Platform API Terms](https://play.monlabs.fun/terms/platform), ticks the box and clicks **Accept** (once per studio; a new version must be accepted again – existing keys keep working). Then click **Create key** → copy the **publishable key** `pk_live_…` (shown once).
 4. Include the SDK and call `init` with the key:
 
 ```html

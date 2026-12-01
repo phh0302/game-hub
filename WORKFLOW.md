@@ -335,3 +335,5 @@ Chọn: chơi theo lượt + phòng chờ chạy trên hạ tầng hiện có (V
 | 13b | Theo dõi truy cập, cảnh báo, stats.monlabs.fun | 3–5 ngày | Xong (PR #38); chờ DNS stats + token Telegram |
 | 13c | Docker + nginx, chuyển sang VPS | 2 ngày + thời gian chuyển | Xong phần code + CI; chờ thuê VPS + chuyển DNS |
 | 14 | SDK v3 & công cụ cho developer | 1 ngày | Xong, đã kiểm tra trên production (18/11); chờ secret sao lưu |
+
+- [x] (01/12) Điều khoản Platform API bản beta: `/terms/platform` (vi/en, phiên bản `PLATFORM_TERMS_VERSION`), chủ studio tích "Tôi đồng ý" trước khi tạo key (API trả 403 `PLATFORM_TERMS_NOT_ACCEPTED`), ghi người đồng ý + thời điểm + sự kiện `studio.platform_terms`. Khi luật sư chốt bản chính thức: sửa `src/content/platform-terms.ts` + đổi phiên bản.

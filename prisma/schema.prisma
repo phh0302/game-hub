@@ -139,6 +139,10 @@ model Studio {
   termsVersion      String?
   termsAcceptedAt   DateTime?
   termsAcceptedById String?
+  /// Phiên bản Điều khoản Platform API studio đã đồng ý – cần trước khi tạo key mới
+  platformTermsVersion      String?
+  platformTermsAcceptedAt   DateTime?
+  platformTermsAcceptedById String?
   /// Gói Platform API (12c). Hết hạn → coi như FREE
   plan          PlanTier  @default(FREE)
   planExpiresAt DateTime?

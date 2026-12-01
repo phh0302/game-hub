@@ -27,7 +27,8 @@
   "footer": {
     "privacy": "Privacy",
     "rights": "© {year} Game Hub. All rights reserved.",
-    "feedback": "Feedback & contact"
+    "feedback": "Feedback & contact",
+    "platformTerms": "Platform API Terms"
   },
   "auth": {
     "connect": "Connect wallet",
@@ -366,7 +367,8 @@
       "IP_BLOCKED": "Too many requests – you are temporarily blocked for about 15 minutes.",
       "GAME_LOCKED": "The game is locked – contact the admin.",
       "NOT_PUBLISHED_YET": "The game isn't published yet – the admin approves the first version.",
-      "VERSION_NOT_APPROVED": "Only approved versions can be made live."
+      "VERSION_NOT_APPROVED": "Only approved versions can be made live.",
+      "PLATFORM_TERMS_NOT_ACCEPTED": "The studio hasn't accepted the latest Platform API Terms – accept them in the Platform API section, then create the key."
     },
     "agreePrefix": "I have read and agree to the",
     "termsLink": "Developer Terms",
@@ -409,7 +411,13 @@
       "saveScoring": "Save score source",
       "scoringSaved": "Score source saved.",
       "serverSnippetTitle": "Submit scores from your game server",
-      "serverSnippetComment": "Runs on your server (Node.js) – the game gets sessionId from GameHub.gameStart()"
+      "serverSnippetComment": "Runs on your server (Node.js) – the game gets sessionId from GameHub.gameStart()",
+      "platformTermsOwner": "Before creating keys, the studio owner needs to accept the Platform API Terms (existing keys keep working).",
+      "platformTermsMember": "The studio owner needs to accept the Platform API Terms before the studio can create new keys.",
+      "platformTermsRead": "Read the terms (version {version})",
+      "platformTermsAgree": "I have read and accept on behalf of the studio",
+      "platformTermsAccept": "Accept",
+      "platformTermsAccepted": "Platform API Terms accepted."
     },
     "log": {
       "title": "Activity log",

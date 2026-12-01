@@ -52,6 +52,8 @@ test("Tài khoản khách → gắn / gộp vào ví; tự xóa tài khoản; ad
     gameId = list.data.games.find((g) => g.slug === "e2e-link")!.id;
   }
   expect((await hubApi(page, `/developer/games/${gameId}`, "PATCH", { allowedOrigins: [GAME_ORIGIN] })).status).toBe(200);
+  // Chủ studio đồng ý Điều khoản Platform API (lặp lại không sao) trước khi tạo key
+  expect((await hubApi(page, "/developer/studio/platform-terms", "POST")).status).toBe(200);
   const pk = await hubApi<{ key: string }>(page, `/developer/games/${gameId}/keys`, "POST", { kind: "PUBLISHABLE" });
   expect(pk.status).toBe(201);
 
